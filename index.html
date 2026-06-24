@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SkribzOS - booting in your browser</title>
+<style>
+  body { background:#0b0f0b; color:#9bd39b; font-family: system-ui, -apple-system, sans-serif; margin:0; padding:24px; }
+  h1 { font-weight:500; font-size:20px; color:#7CFC7C; margin:0 0 8px; }
+  p  { max-width:64ch; line-height:1.55; }
+  a  { color:#7CFC7C; }
+  #screen_container { margin:16px 0 8px; background:#000; display:inline-block; padding:10px; border:1px solid #2c3f2c; border-radius:8px; }
+  #screen_container > div { white-space: pre; font: 16px/16px monospace; color:#3cff3c; }
+  #screen_container canvas { display:none; }
+  button { background:#13301a; color:#9bf09b; border:1px solid #2c5f2c; border-radius:6px; padding:6px 12px; cursor:pointer; font-size:14px; }
+  .status { color:#6fae6f; font-size:13px; margin-left:10px; }
+  code { color:#bdf5bd; }
+</style>
+</head>
+<body>
+  <h1>SkribzOS - our own 64-bit OS, booting in your browser</h1>
+  <p>This boots the exact <code>os.img</code> (our boot sector + kernel) fully
+     client-side in a JavaScript/WebAssembly x86 emulator (<a href="https://github.com/copy/v86">v86</a>).
+     No server runs the OS - your browser does. The green boot banner appears below.</p>
+
+  <div id="screen_container">
+    <div></div>
+    <canvas></canvas>
+  </div>
+  <div>
+    <button id="restart">restart</button>
+    <span class="status" id="status">loading emulator...</span>
+  </div>
+
+  <script src="libv86.js"></script>
+  <script>
+    var V86 = window.V86 || window.V86Starter;
+    var emulator, statusEl = document.getElementById("status");
+
+    function boot() {
+      if (emulator) { try { emulator.destroy(); } catch (e) {} }
+      statusEl.textContent = "booting...";
+      emulator = new V86({
+        wasm_path: "v86.wasm",
+        bios: { url: "seabios.bin" },
+        vga_bios: { url: "vgabios.bin" },
+        hda: { url: "os.img", size: 33280, async: false },
+        memory_size: 64 * 1024 * 1024,
+        vga_memory_size: 8 * 1024 * 1024,
+        screen_container: document.getElementById("screen_container"),
+        autostart: true,
+      });
+      emulator.add_listener("emulator-ready", function () { statusEl.textContent = "running"; });
+    }
+
+    document.getElementById("restart").onclick = boot;
+    boot();
+  </script>
+</body>
+</html>
